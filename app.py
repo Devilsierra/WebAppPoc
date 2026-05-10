@@ -13,9 +13,9 @@ app = cdk.App()
 env = cdk.Environment(account="501517501319", region="ap-southeast-2")
 
 platform_stack = PlatformStack(app, "PlatformStack", env=env)
-ImageBuilderStack(app, "ImageBuilderStack")
-DatabaseStack(app, "DatabaseStack")
-CostlyResourcesStack(app, "CostlyResourcesStack")
-WebsiteStack(app, "WebsiteStack")
+ImageBuilderStack(app, "ImageBuilderStack", platform_stack=platform_stack)
+DatabaseStack(app, "DatabaseStack", platform_stack=platform_stack)
+CostlyResourcesStack(app, "CostlyResourcesStack", platform_stack=platform_stack)
+WebsiteStack(app, "WebsiteStack", platform_stack=platform_stack)
 
 app.synth()

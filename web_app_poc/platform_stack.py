@@ -63,7 +63,7 @@ class PlatformStack(Stack):
         )
         self.key = kms.Key(
             self,
-            "WebsiteDataKey",
+            "WebAppPocKMSKey",
             enable_key_rotation=True,
             description="KMS key for WebAppPoc project"
         )

@@ -9,5 +9,5 @@ from aws_cdk import (
 
 class CostlyResourcesStack(Stack):
 
-    def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
+    def __init__(self, scope: Construct, construct_id: str, platform_stack, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)

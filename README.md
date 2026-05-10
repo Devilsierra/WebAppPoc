@@ -25,6 +25,8 @@ from aws_cdk import (
     aws_sns_subscriptions as subs,
     aws_ssm as ssm,
     aws_wafv2 as wafv2,
+    aws_events as events,
+    aws_events_targets as targets
 )
 
 

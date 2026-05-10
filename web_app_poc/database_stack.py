@@ -1,7 +1,9 @@
 from constructs import Construct
+import aws_cdk as cdk
 from aws_cdk import (
     Duration,
-    Stack
+    Stack,
+    Tags as tags
 )
 
 

@@ -1,4 +1,5 @@
 from constructs import Construct
+import aws_cdk as cdk
 from aws_cdk import (
     Duration,
     Stack,
@@ -40,21 +41,30 @@ class WebsiteStack(Stack):
             ]
         )
         vpc.add_gateway_endpoint("DynamoDBEndpoint", service=ec2.GatewayVpcEndpointAwsService.DYNAMODB)
-        acm.Certificate(
+        certificate acm.Certificate(
             self,
             "WebsiteCertificate",
             domain_name="crawfordhost.com",
             subject_alternative_names=["*.crawfordhost.com"],
             validation=acm.CertificateValidation.from_dns()
         )
-        # iam.Role(
-        #     self,
-        #     "EC2InstanceRole",
-        #     assumed_by=iam.ServicePrincipal("ec2.amazonaws.com"),
-        #     managed_policies=[
-        #         iam.ManagedPolicy.from_aws_managed_policy_name("AmazonSSMManagedInstanceCore")
-        #     ]
-        # )
+        iamRole = iam.Role(
+            self,
+            "EC2InstanceRole",
+            assumed_by=iam.ServicePrincipal("ec2.amazonaws.com"),
+            managed_policies=[
+                iam.ManagedPolicy.from_aws_managed_policy_name("AmazonSSMManagedInstanceCore"),
+                iam.ManagedPolicy.from_aws_managed_policy_name("AmazonDynamoDBFullAccess_v2"),
+                iam.ManagedPolicy.from_aws_managed_policy_name("CloudWatchAgentServerPolicy")
+            ]
+        )
+        key = kms.Key(
+            self,
+            "WebsiteDataKey",
+            enable_key_rotation=True,
+            removal_policy=cdk.RemovalPolicy.RETAIN,
+            description="KMS key for WebAppPoc project"
+        )
 
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")

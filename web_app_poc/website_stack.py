@@ -41,7 +41,7 @@ class WebsiteStack(Stack):
             ]
         )
         vpc.add_gateway_endpoint("DynamoDBEndpoint", service=ec2.GatewayVpcEndpointAwsService.DYNAMODB)
-        certificate acm.Certificate(
+        certificate = acm.Certificate(
             self,
             "WebsiteCertificate",
             domain_name="crawfordhost.com",
@@ -65,6 +65,8 @@ class WebsiteStack(Stack):
             removal_policy=cdk.RemovalPolicy.RETAIN,
             description="KMS key for WebAppPoc project"
         )
+
+        
 
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")

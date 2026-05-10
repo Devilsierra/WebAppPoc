@@ -5,6 +5,7 @@
 from aws_cdk import (
     Duration,
     Stack,
+    from aws_cdk import Tags,
     aws_iam as iam,
     aws_route53 as route53,
     aws_route53_targets as route53_targets,

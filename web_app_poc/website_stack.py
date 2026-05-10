@@ -1,7 +1,18 @@
 from constructs import Construct
 from aws_cdk import (
     Duration,
-    Stack
+    Stack,
+    Tags as tags,
+    aws_certificatemanager as acm,
+    aws_ec2 as ec2,
+    aws_iam as iam,
+    aws_kms as kms,
+    aws_sns as sns,
+    aws_sns_subscriptions as subs,
+    aws_backup as backup,
+    aws_ssm as ssm,
+    aws_route53 as route53,
+    aws_route53_targets as route53_targets,
 )
 
 
@@ -9,3 +20,34 @@ class WebsiteStack(Stack):
 
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
+
+        vpc = ec2.Vpc(
+            self,
+            "MainVPC",
+            max_azs=2, 
+            ip_addresses=ec2.IpAddresses.cidr("10.0.0.0/16"),
+            subnet_configuration=[
+                ec2.SubnetConfiguration(
+                    name="PublicSubnet",
+                    subnet_type=ec2.SubnetType.PUBLIC,
+                    cidr_mask=24
+                ),
+                ec2.SubnetConfiguration(
+                    name="PrivateSubnet",
+                    subnet_type=ec2.SubnetType.PRIVATE_WITH_EGRESS,
+                    cidr_mask=24
+                )
+            ]
+        )
+        vpc.add_gateway_endpoint("DynamoDBEndpoint", service=ec2.GatewayVpcEndpointAwsService.DYNAMODB)
+
+
+        tags.of(self).add("Sprint", "DOETraining")
+        tags.of(self).add("CreatedBy", "CDKDeployer")
+        tags.of(self).add("Purpose", "WebAppPoc")
+        tags.of(self).add("Stack", "website_stack")
+
+
+        
+
+

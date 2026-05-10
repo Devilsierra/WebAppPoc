@@ -115,4 +115,3 @@ class PlatformStack(Stack):
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")
         tags.of(self).add("Purpose", "WebAppPoc")
-        tags.of(self).add("Stack", "platform_stack")

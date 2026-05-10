@@ -1,11 +1,11 @@
 import aws_cdk as core
 import aws_cdk.assertions as assertions
-from cdk_web_app_stack.cdk_web_app_stack_stack import CdkWebAppStackStack
+from web_app_poc.web_app_poc_stack import WebAppPocStack
 
 
 def test_sqs_queue_created():
     app = core.App()
-    stack = CdkWebAppStackStack(app, "cdk-web-app-stack")
+    stack = WebAppPocStack(app, "cdk-web-app-stack")
     template = assertions.Template.from_stack(stack)
 
     template.has_resource_properties("AWS::SQS::Queue", {
@@ -15,7 +15,7 @@ def test_sqs_queue_created():
 
 def test_sns_topic_created():
     app = core.App()
-    stack = CdkWebAppStackStack(app, "cdk-web-app-stack")
+    stack = WebAppPocStack(app, "cdk-web-app-stack")
     template = assertions.Template.from_stack(stack)
 
     template.resource_count_is("AWS::SNS::Topic", 1)

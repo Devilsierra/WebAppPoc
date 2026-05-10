@@ -2,10 +2,10 @@
 
 import aws_cdk as cdk
 
-from cdk_web_app_stack.cdk_web_app_stack_stack import CdkWebAppStackStack
+from web_app_poc.web_app_poc_stack import WebAppPocStack
 
 
 app = cdk.App()
-CdkWebAppStackStack(app, "CdkWebAppStackStack")
+WebAppPocStack(app, "WebAppPocStack")
 
 app.synth()

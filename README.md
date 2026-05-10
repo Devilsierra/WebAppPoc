@@ -1,7 +1,7 @@
 
 # Welcome to your CDK Python project!
 
-You should explore the contents of this project. It demonstrates a CDK app with an instance of a stack (`cdk_web_app_stack_stack`)
+You should explore the contents of this project. It demonstrates a CDK app with an instance of a stack (`web_app_poc_stack`)
 which contains an Amazon SQS queue that is subscribed to an Amazon SNS topic.
 
 The `cdk.json` file tells the CDK Toolkit how to execute your app.

@@ -111,6 +111,21 @@ class PlatformStack(Stack):
         self.web_server_sg.add_ingress_rule(self.jumpbox_sg, ec2.Port.tcp(80), "Allow HTTP traffic from jumpbox")
         self.web_server_sg.add_ingress_rule(self.jumpbox_sg, ec2.Port.tcp(443), "Allow HTTPS traffic from jumpbox")
         self.web_server_sg.add_ingress_rule(self.jumpbox_sg, ec2.Port.icmp_ping(), "Allow PING from jumpbox")
+        ssm.CfnAssociation(
+            self,
+            "PatchManagerAssociation",
+            name="AWS-RunPatchBaseline",
+            parameters={
+                "Operation": ["Install"]
+            },
+            targets=[ssm.CfnAssociation.TargetProperty(
+                key="tag:SSMPatch",
+                values=["Yes"]
+            )],
+            schedule_expression="cron(0 18 ? * TUE#2 *)"
+        )
+
+
 
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")

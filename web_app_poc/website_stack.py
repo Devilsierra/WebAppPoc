@@ -40,7 +40,13 @@ class WebsiteStack(Stack):
             ]
         )
         vpc.add_gateway_endpoint("DynamoDBEndpoint", service=ec2.GatewayVpcEndpointAwsService.DYNAMODB)
-
+        acm.Certificate(
+            self,
+            "WebsiteCertificate",
+            domain_name="crawfordhost.com",
+            subject_alternative_names=["*.crawfordhost.com"],
+            validation=acm.CertificateValidation.from_dns()
+        )
 
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")

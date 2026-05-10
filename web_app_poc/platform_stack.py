@@ -77,7 +77,36 @@ class PlatformStack(Stack):
             backup_vault_name="web-app-poc-backup-vault",
             encryption_key=key
         )
-        
+        web_server_sg = ec2.SecurityGroup(
+            self,
+            "WebServerSG",
+            security_group_name="WebServerSG",
+            description="Security group for web servers under Auto Scaling Group",
+            vpc=vpc
+        )
+        jumpbox_sg = ec2.SecurityGroup(
+            self,
+            "JumpboxSG",
+            security_group_name="JumpboxSG",
+            description="Security group for jumpbox EC2",
+            vpc=vpc
+        )
+        alb_sg = ec2.SecurityGroup(
+            self,
+            "ALBSG",
+            security_group_name="ALBSG",
+            description="Security group for ASG ALB",
+            vpc=vpc,
+            allow_all_outbound=False
+        )
+        alb_sg.add_ingress_rule(ec2.Peer.any_ipv4(), ec2.Port.tcp(80), "Allow HTTP traffic from anywhere")
+        alb_sg.add_ingress_rule(ec2.Peer.any_ipv4(), ec2.Port.tcp(443), "Allow HTTPS traffic from anywhere")
+        alb_sg.add_egress_rule(web_server_sg, ec2.Port.tcp(443), "Allow HTTPS traffic to web servers")
+        web_server_sg.add_ingress_rule(alb_sg, ec2.Port.tcp(443), "Allow HTTPS traffic from ALB")
+        web_server_sg.add_ingress_rule(jumpbox_sg, ec2.Port.tcp(22), "Allow SSH traffic from jumpbox")
+        web_server_sg.add_ingress_rule(jumpbox_sg, ec2.Port.tcp(80), "Allow HTTP traffic from jumpbox")
+        web_server_sg.add_ingress_rule(jumpbox_sg, ec2.Port.tcp(443), "Allow HTTPS traffic from jumpbox")
+        web_server_sg.add_ingress_rule(jumpbox_sg, ec2.Port.icmp_ping(), "Allow PING from jumpbox")
 
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")

@@ -19,7 +19,7 @@ from aws_cdk import (
 
 class PlatformStack(Stack):
 
-    def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
+    def __init__(self, scope: Construct, construct_id: str, hosted_zone, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
         vpc = ec2.Vpc(
@@ -46,7 +46,7 @@ class PlatformStack(Stack):
             "WebsiteCertificate",
             domain_name="crawfordhost.com",
             subject_alternative_names=["*.crawfordhost.com"],
-            validation=acm.CertificateValidation.from_dns()
+            validation=acm.CertificateValidation.from_dns(hosted_zone)
         )
         iamRole = iam.Role(
             self,

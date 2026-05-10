@@ -1,0 +1,11 @@
+{
+  "hosted-zone:account=501517501319:domainName=crawfordhost.com:region=ap-southeast-2": {
+    "Id": "/hostedzone/Z0500371NE8H3ZR1H2VM",
+    "Name": "crawfordhost.com."
+  },
+  "availability-zones:account=501517501319:region=ap-southeast-2": [
+    "ap-southeast-2a",
+    "ap-southeast-2b",
+    "ap-southeast-2c"
+  ]
+}

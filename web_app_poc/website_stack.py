@@ -47,6 +47,14 @@ class WebsiteStack(Stack):
             subject_alternative_names=["*.crawfordhost.com"],
             validation=acm.CertificateValidation.from_dns()
         )
+        # iam.Role(
+        #     self,
+        #     "EC2InstanceRole",
+        #     assumed_by=iam.ServicePrincipal("ec2.amazonaws.com"),
+        #     managed_policies=[
+        #         iam.ManagedPolicy.from_aws_managed_policy_name("AmazonSSMManagedInstanceCore")
+        #     ]
+        # )
 
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")

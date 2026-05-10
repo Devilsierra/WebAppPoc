@@ -34,6 +34,73 @@ class ImageBuilderStack(Stack):
             resources=[platform_stack.key.key_arn]
         ))
 
+        website_build_script = imagebuilder.CfnComponent(
+            self,
+            "WebsiteBuildScript",
+            name="WebsiteBuildScript",
+            version="1.0.0",
+            platform="Linux",
+            data="""schemaVersion: 1.0
+phases:
+  - name: build
+    steps:
+      - name: HelloWorldStep
+        action: ExecuteBash
+        inputs:
+          commands:
+            - cd /tmp
+            - wget https://html5up.net/hyperspace/download
+            - unzip download -d website
+            - sudo mkdir -p /var/www/html
+            - sudo cp -r website/* /var/www/html/
+            - sudo dnf install nginx -y
+            - sudo systemctl start nginx
+            - sudo systemctl enable nginx
+            - sudo chown -R nginx:nginx /var/www/html
+            - sudo chmod -R 755 /var/www/html
+            - sudo sed -i 's|root         /usr/share/nginx/html;|root         /var/www/html;|' /etc/nginx/nginx.conf
+            - sudo systemctl reload nginx
+"""
+        )
+        image_recipe = imagebuilder.CfnImageRecipe(
+            self,
+            "WebAppPocImageRecipe",
+            name="WebAppPocImageRecipe",
+            version="1.0.0",
+            parent_image="arn:aws:imagebuilder:ap-southeast-2:aws:image/amazon-linux-2023-x86/x.x.x",
+            components=[
+                imagebuilder.CfnImageRecipe.ComponentConfigurationProperty(
+                    component_arn="arn:aws:imagebuilder:ap-southeast-2:aws:component/update-linux/x.x.x"
+                ),
+                imagebuilder.CfnImageRecipe.ComponentConfigurationProperty(
+                    component_arn="arn:aws:imagebuilder:ap-southeast-2:aws:component/amazon-cloudwatch-agent-linux/x.x.x",
+                    parameters=[
+                        imagebuilder.CfnImageRecipe.ComponentParameterProperty(
+                            name="OptionalConfigurationSource",
+                            value=["default"]
+                        )
+                    ]
+                ),
+                imagebuilder.CfnImageRecipe.ComponentConfigurationProperty(
+                    component_arn=website_build_script.attr_arn
+                )
+            ],
+            block_device_mappings=[
+                imagebuilder.CfnImageRecipe.InstanceBlockDeviceMappingProperty(
+                    device_name="/dev/xvda",
+                    ebs=imagebuilder.CfnImageRecipe.EbsInstanceBlockDeviceSpecificationProperty(
+                        volume_size=30,
+                        volume_type="gp3",
+                        encrypted=True,
+                        kms_key_id=platform_stack.key.key_arn
+                    )
+                )
+            ]
+        )
+        #TODO: Add CfnInfrastructureConfiguration 
+
+
+
     
 
 

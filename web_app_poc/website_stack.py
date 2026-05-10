@@ -65,8 +65,13 @@ class WebsiteStack(Stack):
             removal_policy=cdk.RemovalPolicy.RETAIN,
             description="KMS key for WebAppPoc project"
         )
-
-        
+        sns_topic = sns.Topic(
+            self,
+            "WebAppPocAlertsTopic",
+            display_name="WebAppPoc Alerts",
+            topic_name="web-app-poc-alerts"
+        )
+        sns_topic.add_subscription(subs.EmailSubscription("test@gmail.com"))
 
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")

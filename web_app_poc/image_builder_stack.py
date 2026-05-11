@@ -125,16 +125,25 @@ phases:
             name="WebAppPocInfrastructureConfig",
             instance_profile_name=image_builder_instance_profile
         )
-
+        image_builder_pipeline = imagebuilder.CfnImagePipeline(
+            self,
+            "WebAppPocImagePipeline",
+            name="WebAppPocImagePipeline",
+            enhanced_image_metadata_enabled=True,
+            image_recipe_arn=image_recipe.attr_arn,
+            infrastructure_configuration_arn=image_builder_infrastructure_config.attr_arn,
+            schedule=imagebuilder.CfnImagePipeline.ScheduleProperty(
+                schedule_expression="cron(0 18 ? * TUE#2 *)",
+                pipeline_execution_start_condition="EXPRESSION_MATCH_ONLY"
+            )
+        )
+        ami_id_parameter = ssm.StringParameter(
+            self,
+            "LatestAmiIdParameter",
+            parameter_name="/web-app-poc/LatestAmiId",
+            string_value="NO IMAGE BUILT YET"
+        )
 
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")
         tags.of(self).add("Purpose", "WebAppPoc")
-
-
-
-
-    
-
-
-

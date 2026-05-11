@@ -122,7 +122,7 @@ class PlatformStack(Stack):
                 key="tag:SSMPatch",
                 values=["Yes"]
             )],
-            schedule_expression="cron(0 18 ? * TUE#2 *)"
+            schedule_expression="cron(0 18 ? * WED#2 *)"
         )
         self.cw_config = ssm.StringParameter(
             self,

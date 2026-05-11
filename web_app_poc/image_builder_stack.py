@@ -137,12 +137,84 @@ phases:
                 pipeline_execution_start_condition="EXPRESSION_MATCH_ONLY"
             )
         )
-        ami_id_parameter = ssm.StringParameter(
+        self.ami_id_parameter = ssm.StringParameter(
             self,
             "LatestAmiIdParameter",
             parameter_name="/web-app-poc/LatestAmiId",
             string_value="NO IMAGE BUILT YET"
         )
+        image_distributor_lambda = _lambda.Function(
+            self,
+            "ImageDistributorFunction",
+            function_name="WebAppPocImageDistributorFunction",
+            runtime=_lambda.Runtime.PYTHON_3_14,
+            handler="index.lambda_handler",
+            code=_lambda.Code.from_inline( #TODO: Replace with code that wasn't written by AI. 
+                """import boto3
+import os
+
+def lambda_handler(event, context):
+    ssm = boto3.client('ssm')
+    
+    ami_id = event['detail']['outputResources']['amis'][0]['image']
+    parameter_name = os.environ['SSM_PARAMETER_NAME']
+    
+    ssm.put_parameter(
+        Name=parameter_name,
+        Value=ami_id,
+        Type='String',
+        Overwrite=True
+    )
+    
+    return {
+        'statusCode': 200,
+        'body': f'AMI ID {ami_id} written to SSM parameter {parameter_name}'
+    }
+"""
+            ),
+            timeout=Duration.minutes(5),
+            environment={
+                "SSM_PARAMETER_NAME": self.ami_id_parameter.parameter_name
+            }
+        )
+        image_distributor_lambda.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["ssm:PutParameter"],
+                resources=["*"]
+            )
+        )
+        image_distributor_lambda.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["imagebuilder:GetImage"],
+                resources=["*"]
+            )
+        )
+        event_rule = events.Rule(
+            self,
+            "ImageBuildCompleteRule",
+            rule_name="WebAppPocImageBuildCompleteRule",
+            enabled=True,
+            event_pattern=events.EventPattern(
+                source=["aws.imagebuilder"],
+                detail_type=["EC2 Image Builder Image State Change"],
+                resources=[
+                    image_builder_pipeline.attr_arn
+                ],
+                detail={
+                    "state": {
+                        "status": "AVAILABLE"
+                    },
+                    "outputResources": {
+                        "amis": {
+                            "image": [{
+                                "exists": True
+                            }]
+                        }
+                    }
+                }
+            )
+        )
+        event_rule.add_target(targets.LambdaFunction(image_distributor_lambda))
 
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")

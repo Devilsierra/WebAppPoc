@@ -18,8 +18,8 @@ from aws_cdk import (
 
 class PlatformStack(Stack):
 
-    def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
-        super().__init__(scope, construct_id, **kwargs)
+    def __init__(self, scope: Construct, construct_id: str, env, **kwargs) -> None:
+        super().__init__(scope, construct_id, env=env, **kwargs)
         self.hosted_zone = route53.HostedZone.from_lookup(
             self, 
             "HostedZone", 

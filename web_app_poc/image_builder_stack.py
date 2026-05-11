@@ -15,10 +15,10 @@ from aws_cdk import (
 
 class ImageBuilderStack(Stack):
 
-    def __init__(self, scope: Construct, construct_id: str, platform_stack, **kwargs) -> None:
-        super().__init__(scope, construct_id, **kwargs)
+    def __init__(self, scope: Construct, construct_id: str, platform_stack, env, **kwargs) -> None:
+        super().__init__(scope, construct_id, env=env, **kwargs)
         # Create IAM Role for Image Builder temporary instances
-        self.image_builder_role = iam.Role(
+        image_builder_role = iam.Role(
             self,
             "ImageBuilderRole",
             assumed_by=iam.ServicePrincipal("ec2.amazonaws.com"),
@@ -28,11 +28,19 @@ class ImageBuilderStack(Stack):
                 iam.ManagedPolicy.from_aws_managed_policy_name("EC2InstanceProfileForImageBuilder")
             ]
         )
+        image_builder_instance_profile = iam.CfnInstanceProfile(
+            self,
+            "ImageBuilderInstanceProfile",
+            instance_profile_name="ImageBuilderInstanceProfile",
+            roles=[image_builder_role.role_name]
+        )
         # Grant permissions to decrypt AMIs encrypted with the WebAppPocKMSKey
-        self.image_builder_role.add_to_policy(iam.PolicyStatement(
-            actions=["kms:Decrypt"],
-            resources=[platform_stack.key.key_arn]
-        ))
+        image_builder_role.add_to_policy(
+            iam.PolicyStatement(
+                actions=["kms:Decrypt"],
+                resources=[platform_stack.key.key_arn]
+            )
+        )
 
         website_build_script = imagebuilder.CfnComponent(
             self,
@@ -110,9 +118,19 @@ phases:
                     )
                 )
             ]
+        )  
+        image_builder_infrastructure_config = imagebuilder.CfnInfrastructureConfiguration(
+            self,
+            "WebAppPocInfrastructureConfig",
+            name="WebAppPocInfrastructureConfig",
+            instance_profile_name=image_builder_instance_profile
         )
 
-        #TODO: Add CfnInfrastructureConfiguration 
+
+        tags.of(self).add("Sprint", "DOETraining")
+        tags.of(self).add("CreatedBy", "CDKDeployer")
+        tags.of(self).add("Purpose", "WebAppPoc")
+
 
 
 

@@ -124,6 +124,91 @@ class PlatformStack(Stack):
             )],
             schedule_expression="cron(0 18 ? * TUE#2 *)"
         )
+        self.cw_config = ssm.StringParameter(
+            self,
+            "CloudWatchConfigParameter",
+            parameter_name="/web-app-poc/CloudWatchConfigParameter",
+            string_value="""{
+  "agent": {
+    "metrics_collection_interval": 60,
+    "run_as_user": "cwagent",
+    "region": "ap-southeast-2",
+    "usage_metadata": [
+      {
+        "ObservabilitySolution": "ec2_health"
+      }
+    ]
+  },
+  "metrics": {
+    "namespace": "CWAgent",
+    "append_dimensions": {
+      "InstanceId": "${aws:InstanceId}",
+      "InstanceType": "${aws:InstanceType}",
+      "ImageId": "${aws:ImageId}",
+      "AutoScalingGroupName": "${aws:AutoScalingGroupName}"
+    },
+    "aggregation_dimensions": [
+      [
+        "InstanceId"
+      ]
+    ],
+    "metrics_collected": {
+      "mem": {
+        "measurement": [
+          "mem_available_percent",
+          "mem_used_percent"
+        ]
+      },
+      "disk": {
+        "measurement": [
+          "disk_free",
+          "disk_used_percent"
+        ],
+        "drop_device": true
+      },
+      "diskio": {
+        "measurement": [
+          "diskio_io_time"
+        ]
+      },
+      "swap": {
+        "measurement": [
+          "swap_used_percent"
+        ]
+      },
+      "netstat": {
+        "measurement": [
+          "netstat_tcp_established",
+          "netstat_tcp_time_wait"
+        ]
+      },
+      "processes": {
+        "measurement": [
+          "processes_running",
+          "processes_total"
+        ]
+      },
+      "ethtool": {
+        "metrics_include": [
+          "bw_in_allowance_exceeded",
+          "bw_out_allowance_exceeded",
+          "conntrack_allowance_exceeded",
+          "linklocal_allowance_exceeded",
+          "pps_allowance_exceeded"
+        ]
+      },
+      "ebs": {
+        "measurement": [
+          "ebs_read_ops",
+          "ebs_write_ops",
+          "volume_queue_length"
+        ]
+      }
+    }
+  }
+}
+"""
+        )
 
 
 

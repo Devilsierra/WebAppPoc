@@ -44,7 +44,7 @@ class ImageBuilderStack(Stack):
 phases:
   - name: build
     steps:
-      - name: HelloWorldStep
+      - name: WebiteBuildStep
         action: ExecuteBash
         inputs:
           commands:
@@ -62,6 +62,23 @@ phases:
             - sudo systemctl reload nginx
 """
         )
+        cw_agent_config_script = imagebuilder.CfnComponent(
+            self,
+            "CWAgentConfigComponent",
+            name="CWAgentConfigComponent",
+            version="1.0.0",
+            platform="Linux",
+            data="""schemaVersion: 1.0
+phases:
+  - name: build
+    steps:
+      - name: CWAgentConfigStep
+        action: ExecuteBash
+        inputs:
+          commands:
+            - sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c ssm:/web-app-poc/CloudWatchConfigParameter
+"""
+        )
         image_recipe = imagebuilder.CfnImageRecipe(
             self,
             "WebAppPocImageRecipe",
@@ -73,16 +90,13 @@ phases:
                     component_arn="arn:aws:imagebuilder:ap-southeast-2:aws:component/update-linux/x.x.x"
                 ),
                 imagebuilder.CfnImageRecipe.ComponentConfigurationProperty(
-                    component_arn="arn:aws:imagebuilder:ap-southeast-2:aws:component/amazon-cloudwatch-agent-linux/x.x.x",
-                    parameters=[
-                        imagebuilder.CfnImageRecipe.ComponentParameterProperty(
-                            name="OptionalConfigurationSource",
-                            value=["default"]
-                        )
-                    ]
+                    component_arn="arn:aws:imagebuilder:ap-southeast-2:aws:component/amazon-cloudwatch-agent-linux/x.x.x"
                 ),
                 imagebuilder.CfnImageRecipe.ComponentConfigurationProperty(
                     component_arn=website_build_script.attr_arn
+                ), 
+                imagebuilder.CfnImageRecipe.ComponentConfigurationProperty(
+                    component_arn=cw_agent_config_script.attr_arn
                 )
             ],
             block_device_mappings=[
@@ -97,6 +111,7 @@ phases:
                 )
             ]
         )
+
         #TODO: Add CfnInfrastructureConfiguration 
 
 

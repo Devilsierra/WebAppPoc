@@ -37,7 +37,7 @@ class ImageBuilderStack(Stack):
         # Grant permissions to decrypt AMIs encrypted with the WebAppPocKMSKey
         image_builder_role.add_to_policy(
             iam.PolicyStatement(
-                actions=["kms:Decrypt"],
+                actions=["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey"],
                 resources=[platform_stack.key.key_arn]
             )
         )
@@ -202,7 +202,7 @@ def lambda_handler(event, context):
                 ],
                 detail={
                     "state": {
-                        "status": "AVAILABLE"
+                        "status": ["AVAILABLE"]
                     },
                     "outputResources": {
                         "amis": {

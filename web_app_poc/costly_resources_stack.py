@@ -44,17 +44,18 @@ class CostlyResourcesStack(Stack):
                 )
             ]
         )
-        #TODO: Move to L2 construct in platform stack. Not done initially for cost reasons.
-        # self.nat_gateway = ec2.CfnNatGateway(self,"WebAppPocNatGateway",
-        #     allocation_id=ec2.CfnEIP(self, "WebAppPocEIP").attr_allocation_id,
-        #     availability_mode="single",
-        #     availability_zone_addresses=[platform_stack.public_subnet.availability_zone],
-        #     vpc_id=platform_stack.vpc.vpc_id,
-        #     subnet_id=platform_stack.public_subnet.subnet_id,
-        #     private_ip_address=None,
-        #     tags=[cdk.CfnTag(key="Name", value="WebAppPocNatGateway")],
-        #     connectivity_type="public",
-        # )
+        # TODO: Move to L2 construct in platform stack. Not done initially for cost reasons.
+        self.nat_gateway = ec2.CfnNatGateway(
+            self,
+            "WebAppPocNatGateway",
+            allocation_id=ec2.CfnEIP(self, "WebAppPocEIP").attr_allocation_id,
+            availability_mode="single",
+            subnet_id=platform_stack.vpc.public_subnets[0].subnet_id,
+            vpc_id=platform_stack.vpc.vpc_id,
+            private_ip_address=None,
+            tags=[cdk.CfnTag(key="Name", value="WebAppPocNatGateway")],
+            connectivity_type="public"
+        )
         # self.jumpbox = ec2.Instance(self, "WebAppPocJumpbox",
         #     instance_type=ec2.InstanceType("t3.micro"),
         #     machine_image=ec2.MachineImage.latest_amazon_linux(),
@@ -62,20 +63,19 @@ class CostlyResourcesStack(Stack):
         #     vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PUBLIC),
         #     key_name="WebAppPocKeyPair",
         #     instance_name="WebAppPocJumpbox",
-            # block_device_mappings=[
-            #     ec2.BlockDevice(
-            #         device_name="/dev/xvda",
-            #         volume=ec2.BlockDeviceVolume.ebs(
-            #             30,
-            #             encrypted=True,
-            #             volume_type=ec2.EbsDeviceVolumeType.GP3,
-            #             delete_on_termination=True,
-            #             kms_key=platform_stack.key
-            #         )
-            #     )
-            # ]
-
-        )
+        #     block_device_mappings=[
+        #         ec2.BlockDevice(
+        #             device_name="/dev/xvda",
+        #             volume=ec2.BlockDeviceVolume.ebs(
+        #                 30,
+        #                 encrypted=True,
+        #                 volume_type=ec2.EbsDeviceVolumeType.GP3,
+        #                 delete_on_termination=True,
+        #                 kms_key=platform_stack.key
+        #             )
+        #         )
+        #     ]
+        # )
 
         # Jumpbox EC2
         # NAT Gateway

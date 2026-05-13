@@ -61,11 +61,10 @@ class CostlyResourcesStack(Stack):
             machine_image=ec2.MachineImage.latest_amazon_linux2023(),
             vpc=platform_stack.vpc,
             vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PRIVATE_WITH_EGRESS),
-            key_name="WebAppPocKeyPair",
+            key_name="WebAppPocKeyPair", #TODO: Potentially move to "key_pair" variable, investigation required. 
             role=platform_stack.iam_role,
             instance_name="WebAppPocJumpbox",
             security_group=platform_stack.jumpbox_sg,
-
             block_devices=[
                 ec2.BlockDevice(
                     device_name="/dev/xvda",

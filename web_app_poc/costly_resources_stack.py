@@ -56,29 +56,31 @@ class CostlyResourcesStack(Stack):
             tags=[cdk.CfnTag(key="Name", value="WebAppPocNatGateway")],
             connectivity_type="public"
         )
-        # self.jumpbox = ec2.Instance(self, "WebAppPocJumpbox",
-        #     instance_type=ec2.InstanceType("t3.micro"),
-        #     machine_image=ec2.MachineImage.latest_amazon_linux(),
-        #     vpc=platform_stack.vpc,
-        #     vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PUBLIC),
-        #     key_name="WebAppPocKeyPair",
-        #     instance_name="WebAppPocJumpbox",
-        #     block_device_mappings=[
-        #         ec2.BlockDevice(
-        #             device_name="/dev/xvda",
-        #             volume=ec2.BlockDeviceVolume.ebs(
-        #                 30,
-        #                 encrypted=True,
-        #                 volume_type=ec2.EbsDeviceVolumeType.GP3,
-        #                 delete_on_termination=True,
-        #                 kms_key=platform_stack.key
-        #             )
-        #         )
-        #     ]
-        # )
+        self.jumpbox = ec2.Instance(self, "WebAppPocJumpbox",
+            instance_type=ec2.InstanceType("t3.micro"),
+            machine_image=ec2.MachineImage.latest_amazon_linux2023(),
+            vpc=platform_stack.vpc,
+            vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PRIVATE_WITH_EGRESS),
+            key_name="WebAppPocKeyPair",
+            role=platform_stack.iam_role,
+            instance_name="WebAppPocJumpbox",
+            security_group=platform_stack.jumpbox_sg,
 
-        # Jumpbox EC2
-        # NAT Gateway
+            block_devices=[
+                ec2.BlockDevice(
+                    device_name="/dev/xvda",
+                    volume=ec2.BlockDeviceVolume.ebs(
+                        30,
+                        encrypted=True,
+                        volume_type=ec2.EbsDeviceVolumeType.GP3,
+                        delete_on_termination=True,
+                        kms_key=platform_stack.key
+                    )
+                )
+            ]
+        )
+        tags.of(self.jumpbox).add("SSMPatch", "Yes"),
+
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")
         tags.of(self).add("Purpose", "WebAppPoc")

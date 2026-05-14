@@ -31,7 +31,7 @@ class WebsiteStack(Stack):
             desired_capacity=1,
             vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PRIVATE_WITH_EGRESS),
             security_group=platform_stack.web_server_sg,
-            role=platform_stack.iam_role,
+            role=platform_stack.iam_role
             #TODO: Add Scaling Rule
         )
         alb = elbv2.ApplicationLoadBalancer(self, "WebAppPocALB",
@@ -49,7 +49,7 @@ class WebsiteStack(Stack):
         )
         listener.add_targets(
             "AutoScalingGroupTarget",
-            port=443,
+            port=80,
             targets=[autoscaling_group]
         )
         alb.add_redirect(
@@ -64,7 +64,7 @@ class WebsiteStack(Stack):
         )
         route53.ARecord(self, "WebAppPocARecord",
             zone=platform_stack.hosted_zone,
-            record_name="www",
+            # record_name="www",
             target=route53.RecordTarget.from_alias(route53_targets.LoadBalancerTarget(alb))
             # albv2_targets.LoadBalancerTarget(alb)
         )

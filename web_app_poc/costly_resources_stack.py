@@ -49,9 +49,9 @@ class CostlyResourcesStack(Stack):
             self,
             "WebAppPocNatGateway",
             allocation_id=ec2.CfnEIP(self, "WebAppPocEIP").attr_allocation_id,
-            availability_mode="single",
+            availability_mode="zonal",
             subnet_id=platform_stack.vpc.public_subnets[0].subnet_id,
-            vpc_id=platform_stack.vpc.vpc_id,
+            # vpc_id=platform_stack.vpc.vpc_id,
             private_ip_address=None,
             tags=[cdk.CfnTag(key="Name", value="WebAppPocNatGateway")],
             connectivity_type="public"
@@ -61,7 +61,7 @@ class CostlyResourcesStack(Stack):
             machine_image=ec2.MachineImage.latest_amazon_linux2023(),
             vpc=platform_stack.vpc,
             vpc_subnets=ec2.SubnetSelection(subnet_type=ec2.SubnetType.PRIVATE_WITH_EGRESS),
-            key_name="WebAppPocKeyPair", #TODO: Potentially move to "key_pair" variable, investigation required. 
+            # key_name="WebAppPocKeyPair", #TODO: Potentially move to "key_pair" variable, investigation required. 
             role=platform_stack.iam_role,
             instance_name="WebAppPocJumpbox",
             security_group=platform_stack.jumpbox_sg,

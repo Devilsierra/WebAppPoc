@@ -61,12 +61,41 @@ class PlatformStack(Stack):
                 iam.ManagedPolicy.from_aws_managed_policy_name("CloudWatchAgentServerPolicy")
             ]
         )
+        # self.key = kms.Key(
+        #     self,
+        #     "WebAppPocKMSKey",
+        #     enable_key_rotation=True,
+        #     description="KMS key for WebAppPoc project"
+        # )
+        # self.key.grant_encrypt_decrypt(iam.ServicePrincipal("autoscaling.amazonaws.com"))
         self.key = kms.Key(
             self,
             "WebAppPocKMSKey",
             enable_key_rotation=True,
-            description="KMS key for WebAppPoc project"
+            description="KMS key for WebAppPoc project",
+            policy=iam.PolicyDocument(
+                statements=[
+                    iam.PolicyStatement(
+                        principals=[iam.AccountRootPrincipal()],
+                        actions=["kms:*"],
+                        resources=["*"],
+                    ),
+                    iam.PolicyStatement(
+                        principals=[iam.ServicePrincipal("autoscaling.amazonaws.com")],
+                        actions=[
+                            "kms:Encrypt",
+                            "kms:Decrypt",
+                            "kms:ReEncrypt*",
+                            "kms:GenerateDataKey*",
+                            "kms:DescribeKey",
+                            "kms:CreateGrant",
+                        ],
+                        resources=["*"],
+                    )
+                ]
+            ),
         )
+        self.key.grant_encrypt_decrypt(self.iam_role)
         self.sns_topic = sns.Topic(
             self,
             "WebAppPocAlertsTopic",
@@ -209,8 +238,6 @@ class PlatformStack(Stack):
 }
 """
         )
-
-
 
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")

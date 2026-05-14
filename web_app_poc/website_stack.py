@@ -62,24 +62,50 @@ class WebsiteStack(Stack):
             resource_arn=alb.load_balancer_arn,
             web_acl_arn=costly_resources_stack.waf.attr_arn
         )
-        # route53.ARecord(self, "WebAppPocARecord",
-        #     zone=platform_stack.hosted_zone,
-        #     record_name="www",
-        #     target=route53.RecordTarget.from_alias(route53_targets.LoadBalancerTarget(alb))
-        #     # albv2_targets.LoadBalancerTarget(alb)
-        # )
-        # route53.CnameRecord(self, "WebAppPocCnameRecord",
-        #     zone=platform_stack.hosted_zone,
-        #     record_name="app",
-        #     domain_name=alb.load_balancer_dns_name
-        # )
-        
-
-
-
+        route53.ARecord(self, "WebAppPocARecord",
+            zone=platform_stack.hosted_zone,
+            record_name="www",
+            target=route53.RecordTarget.from_alias(route53_targets.LoadBalancerTarget(alb))
+            # albv2_targets.LoadBalancerTarget(alb)
+        )
+        route53.CnameRecord(self, "WebAppPocCnameRecord",
+            zone=platform_stack.hosted_zone,
+            record_name="www",
+            domain_name=platform_stack.hosted_zone.zone_name
+        )
         # CloudWatch Alarms
-        # A/ALIAS record
-        # CNAME record
+        # cpu_alarm = cloudwatch.Alarm(self, "WebAppPocCPUAlarm",
+        #     metric=autoscaling_group.
+        #     threshold=80,
+        #     evaluation_periods=3,
+        #     datapoints_to_alarm=2,
+        #     comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        #     alarm_description="Alarm if CPU utilization exceeds 80% for 3 consecutive periods (with 2 out of 3 datapoints breaching the threshold)."
+        # )
+        scaling_alarm = cloudwatch.Alarm(self, "WebAppPocScalingAlarm",
+            metric=cloudwatch.Metric(
+                namespace="AWS/AutoScaling",
+                metric_name="GroupInServiceInstances",
+                dimensions_map={
+                    "AutoScalingGroupName": autoscaling_group.auto_scaling_group_name
+                },
+            ),
+            # autoscaling_group.metric_group_in_service_instances(),
+            threshold=2,
+            evaluation_periods=1,
+            comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+            alarm_description="Alarm if the ASG scales up to 2 instances."
+        )
+        scaling_alarm.add_alarm_action(cw_actions.SnsAction(platform_stack.sns_topic))
+        alb_alarm = cloudwatch.Alarm(self, "WebAppPocALBAlarm",
+            metric=alb.metric_active_connection_count(),
+            threshold=100,
+            evaluation_periods=1,
+            comparison_operator=cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+            alarm_description="Alarm if the ALB has more than 100 active connections."
+        )
+        alb_alarm.add_alarm_action(cw_actions.SnsAction(platform_stack.sns_topic))
+
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")
         tags.of(self).add("Purpose", "WebAppPoc")

@@ -1,5 +1,34 @@
 
-# Welcome to your CDK Python project!
+# Welcome to a basic Web Application project in CDK Python. 
+
+# GitHub repository: Devilsierra/WebAppPoc
+
+This application consists of 5 stacks: 
+
+PlatformStack - Base objects used across other stacks (Route 53, VPC, ACM, IAM, KMS, SNS, SGs, SSM, Backup Vault)
+ImageBuilderStack - Image Builder pipelines to construct an AMI which downloads & builds the mock website from a sample template site. 
+DatabaseStack - DyanomoDB table (with backup plan) to connect to web servers and capture IP connection logs. # not currently functional
+CostlyResourcesStack - Resources which should be persistent, but are more expensive (jumpbox, WAF, NAT Gateways)
+WebsiteStack - Web server & website itself (ASG, ALB, alarms, A & CNAME records)
+
+
+Deployment process: 
+1. Create Route 53 Hosted Zone manually in AWS. 
+2. Update from_lookup of hosted_zone in platform_stack.py
+3. Run CLI command to change AWSServiceRoleForAutoScaling 
+4. Deploy PlatformStack
+5. Deploy ImageBuilderStack
+6. Run Image Builder
+7. Deploy DatabaseStack
+8. Deploy CostlyResourcesStack
+9. Deploy WebsiteStack
+
+AWSServiceRoleForAutoScaling update CLI:
+aws kms create-grant \
+  --key-id arn:aws:kms:ap-southeast-2:501517501319:key/38407cd0-4a20-4d95-b39b-0b54eba1dd0d \
+  --grantee-principal arn:aws:iam::501517501319:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling \
+  --operations Encrypt Decrypt ReEncryptFrom ReEncryptTo GenerateDataKey GenerateDataKeyWithoutPlaintext DescribeKey CreateGrant
+
 
 # The total running list of services being imported are listed below. The relevant ones can be used in each stack. 
 from aws_cdk import (
@@ -30,10 +59,12 @@ from aws_cdk import (
 )
 
 
+# TODO: 
+Outline tags in README
+Move AWSServiceRoleForAutoScaling fix to custom resource in CDK
 
 
-You should explore the contents of this project. It demonstrates a CDK app with an instance of a stack (`web_app_poc_stack`)
-which contains an Amazon SQS queue that is subscribed to an Amazon SNS topic.
+# Notes from initial template: 
 
 The `cdk.json` file tells the CDK Toolkit how to execute your app.
 
@@ -92,5 +123,3 @@ command.
  * `cdk deploy`      deploy this stack to your default AWS account/region
  * `cdk diff`        compare deployed stack with current state
  * `cdk docs`        open CDK documentation
-
-Enjoy!

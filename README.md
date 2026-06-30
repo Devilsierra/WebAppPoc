@@ -6,26 +6,30 @@
 This application consists of 5 stacks: 
 
 PlatformStack - Base objects used across other stacks (Route 53, VPC, ACM, IAM, KMS, SNS, SGs, SSM, Backup Vault)
-ImageBuilderStack - Image Builder pipelines to construct an AMI which downloads & builds the mock website from a sample template site. 
-DatabaseStack - DyanomoDB table (with backup plan) to connect to web servers and capture IP connection logs. # not currently functional
-CostlyResourcesStack - Resources which should be persistent, but are more expensive (jumpbox, WAF, NAT Gateways)
-WebsiteStack - Web server & website itself (ASG, ALB, alarms, A & CNAME records)
 
+ImageBuilderStack - Image Builder pipelines to construct an AMI which downloads & builds the mock website from a sample template site. 
+
+DatabaseStack - DyanomoDB table (with backup plan) to connect to web servers and capture IP connection logs. # not currently functional
+
+CostlyResourcesStack - Resources which should be persistent, but are more expensive (jumpbox, WAF, NAT Gateways)
+
+WebsiteStack - Web server & website itself (ASG, ALB, alarms, A & CNAME records)
 
 Deployment process: 
 1. Create Route 53 Hosted Zone manually in AWS. 
 2. Update from_lookup of hosted_zone in platform_stack.py
-3. Run CLI command to change AWSServiceRoleForAutoScaling 
-4. Deploy PlatformStack
+3. Deploy PlatformStack
+4. Run CLI command to change AWSServiceRoleForAutoScaling (req. for step #9)
 5. Deploy ImageBuilderStack
-6. Run Image Builder
+6. Run Image Builder + Manually update the SSM Parameter (req. for step #8)
 7. Deploy DatabaseStack
 8. Deploy CostlyResourcesStack
 9. Deploy WebsiteStack
 
 AWSServiceRoleForAutoScaling update CLI:
+
 aws kms create-grant \
-  --key-id arn:aws:kms:ap-southeast-2:501517501319:key/38407cd0-4a20-4d95-b39b-0b54eba1dd0d \
+  --key-id <your-new-kms-key-arn> \
   --grantee-principal arn:aws:iam::501517501319:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling \
   --operations Encrypt Decrypt ReEncryptFrom ReEncryptTo GenerateDataKey GenerateDataKeyWithoutPlaintext DescribeKey CreateGrant
 

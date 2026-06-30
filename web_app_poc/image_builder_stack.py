@@ -9,36 +9,47 @@ from aws_cdk import (
     aws_ssm as ssm,
     aws_lambda as _lambda,
     aws_events as events,
-    aws_events_targets as targets
+    aws_events_targets as targets,
+    aws_logs as logs,
+    custom_resources as cr,
+
 )
 
 
 class ImageBuilderStack(Stack):
 
-    def __init__(self, scope: Construct, construct_id: str, platform_stack, env, **kwargs) -> None:
+    def __init__(
+        self, scope: Construct, construct_id: str, platform_stack, env, **kwargs
+    ) -> None:
         super().__init__(scope, construct_id, env=env, **kwargs)
         # Create IAM Role for Image Builder temporary instances
         image_builder_role = iam.Role(
             self,
             "ImageBuilderRole",
-            assumed_by=iam.ServicePrincipal("ec2.amazonaws.com"),
+            assumed_by=iam.ServicePrincipal("ec2.amazonaws.com"), # type: ignore
             managed_policies=[
-                iam.ManagedPolicy.from_aws_managed_policy_name("AmazonSSMManagedInstanceCore"),
-                iam.ManagedPolicy.from_aws_managed_policy_name("Ec2ImageBuilderCrossAccountDistributionAccess"),
-                iam.ManagedPolicy.from_aws_managed_policy_name("EC2InstanceProfileForImageBuilder")
-            ]
+                iam.ManagedPolicy.from_aws_managed_policy_name(
+                    "AmazonSSMManagedInstanceCore"
+                ),
+                iam.ManagedPolicy.from_aws_managed_policy_name(
+                    "Ec2ImageBuilderCrossAccountDistributionAccess"
+                ),
+                iam.ManagedPolicy.from_aws_managed_policy_name(
+                    "EC2InstanceProfileForImageBuilder"
+                ),
+            ],
         )
         image_builder_instance_profile = iam.CfnInstanceProfile(
             self,
             "ImageBuilderInstanceProfile",
             instance_profile_name="ImageBuilderInstanceProfile",
-            roles=[image_builder_role.role_name]
+            roles=[image_builder_role.role_name],
         )
         # Grant permissions to decrypt AMIs encrypted with the WebAppPocKMSKey
         image_builder_role.add_to_policy(
             iam.PolicyStatement(
                 actions=["kms:Decrypt", "kms:Encrypt", "kms:GenerateDataKey"],
-                resources=[platform_stack.key.key_arn]
+                resources=[platform_stack.key.key_arn],
             )
         )
 
@@ -68,7 +79,7 @@ phases:
             - sudo chmod -R 755 /var/www/html
             - sudo sed -i 's|root         /usr/share/nginx/html;|root         /var/www/html;|' /etc/nginx/nginx.conf
             - sudo systemctl reload nginx
-"""
+""",
         )
         cw_agent_config_script = imagebuilder.CfnComponent(
             self,
@@ -85,12 +96,12 @@ phases:
         inputs:
           commands:
             - sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c ssm:/web-app-poc/CloudWatchConfigParameter
-"""
+""",
         )
         image_recipe = imagebuilder.CfnImageRecipe(
             self,
             "WebAppPocImageRecipe",
-            name="WebAppPocImageRecipe",
+            name="webapppocimagerecipe", # Lowercase to avoid issues in the event rule resource ARN (image_recipe.attr_name)
             version="1.0.0",
             parent_image="arn:aws:imagebuilder:ap-southeast-2:aws:image/amazon-linux-2023-x86/x.x.x",
             components=[
@@ -102,10 +113,10 @@ phases:
                 ),
                 imagebuilder.CfnImageRecipe.ComponentConfigurationProperty(
                     component_arn=website_build_script.attr_arn
-                ), 
+                ),
                 imagebuilder.CfnImageRecipe.ComponentConfigurationProperty(
                     component_arn=cw_agent_config_script.attr_arn
-                )
+                ),
             ],
             block_device_mappings=[
                 imagebuilder.CfnImageRecipe.InstanceBlockDeviceMappingProperty(
@@ -114,16 +125,18 @@ phases:
                         volume_size=30,
                         volume_type="gp3",
                         encrypted=True,
-                        kms_key_id=platform_stack.key.key_arn
-                    )
+                        kms_key_id=platform_stack.key.key_arn,
+                    ),
                 )
-            ]
-        )  
-        image_builder_infrastructure_config = imagebuilder.CfnInfrastructureConfiguration(
-            self,
-            "WebAppPocInfrastructureConfig",
-            name="WebAppPocInfrastructureConfig",
-            instance_profile_name=image_builder_instance_profile
+            ],
+        )
+        image_builder_infrastructure_config = (
+            imagebuilder.CfnInfrastructureConfiguration(
+                self,
+                "WebAppPocInfrastructureConfig",
+                name="WebAppPocInfrastructureConfig",
+                instance_profile_name=image_builder_instance_profile,
+            )
         )
         image_builder_pipeline = imagebuilder.CfnImagePipeline(
             self,
@@ -134,14 +147,21 @@ phases:
             infrastructure_configuration_arn=image_builder_infrastructure_config.attr_arn,
             schedule=imagebuilder.CfnImagePipeline.ScheduleProperty(
                 schedule_expression="cron(0 18 ? * TUE#2 *)",
-                pipeline_execution_start_condition="EXPRESSION_MATCH_ONLY"
-            )
+                pipeline_execution_start_condition="EXPRESSION_MATCH_ONLY",
+            ),
         )
         self.ami_id_parameter = ssm.StringParameter(
             self,
             "LatestAmiIdParameter",
             parameter_name="/web-app-poc/LatestAmiId",
-            string_value="NO IMAGE BUILT YET"
+            string_value="NO IMAGE BUILT YET",
+        )
+        log_group = logs.LogGroup(
+            self,
+            "ImageDistributorLogGroup",
+            log_group_name="/aws/lambda/WebAppPocImageDistributorFunction",
+            removal_policy=cdk.RemovalPolicy.DESTROY,
+            retention=logs.RetentionDays.ONE_WEEK,
         )
         image_distributor_lambda = _lambda.Function(
             self,
@@ -149,16 +169,19 @@ phases:
             function_name="WebAppPocImageDistributorFunction",
             runtime=_lambda.Runtime.PYTHON_3_14,
             handler="index.lambda_handler",
-            code=_lambda.Code.from_inline( #TODO: Replace with code that wasn't written by AI. 
-                """import boto3
+            log_group=log_group,
+            code=_lambda.Code.from_inline("""import boto3
 import os
 
 def lambda_handler(event, context):
     ssm = boto3.client('ssm')
+    imagebuilder = boto3.client('imagebuilder')
     
-    ami_id = event['detail']['outputResources']['amis'][0]['image']
+    image_arn = event['resources'][0]
+    image = imagebuilder.get_image(imageBuildVersionArn=image_arn)
+    ami_id = image['image']['outputResources']['amis'][0]['image']
+    
     parameter_name = os.environ['SSM_PARAMETER_NAME']
-    
     ssm.put_parameter(
         Name=parameter_name,
         Value=ami_id,
@@ -170,24 +193,15 @@ def lambda_handler(event, context):
         'statusCode': 200,
         'body': f'AMI ID {ami_id} written to SSM parameter {parameter_name}'
     }
-"""
-            ),
+"""),  # TODO: Replace with code that wasn't written by AI.
             timeout=Duration.minutes(5),
-            environment={
-                "SSM_PARAMETER_NAME": self.ami_id_parameter.parameter_name
-            }
+            environment={"SSM_PARAMETER_NAME": self.ami_id_parameter.parameter_name},
         )
         image_distributor_lambda.add_to_role_policy(
-            iam.PolicyStatement(
-                actions=["ssm:PutParameter"],
-                resources=["*"]
-            )
+            iam.PolicyStatement(actions=["ssm:PutParameter"], resources=["*"])
         )
         image_distributor_lambda.add_to_role_policy(
-            iam.PolicyStatement(
-                actions=["imagebuilder:GetImage"],
-                resources=["*"]
-            )
+            iam.PolicyStatement(actions=["imagebuilder:GetImage"], resources=["*"])
         )
         event_rule = events.Rule(
             self,
@@ -197,24 +211,35 @@ def lambda_handler(event, context):
             event_pattern=events.EventPattern(
                 source=["aws.imagebuilder"],
                 detail_type=["EC2 Image Builder Image State Change"],
-                resources=[
-                    image_builder_pipeline.attr_arn
-                ],
+                # resources=[image_builder_pipeline.attr_arn],
+                # resources=[f"arn:aws:imagebuilder:{self.region}:{self.account}:image/{image_recipe.attr_name}/*"],
                 detail={
-                    "state": {
-                        "status": ["AVAILABLE"]
-                    },
-                    "outputResources": {
-                        "amis": {
-                            "image": [{
-                                "exists": True
-                            }]
-                        }
-                    }
-                }
-            )
+                    "state": {"status": ["AVAILABLE"]},
+                    # "outputResources": {"amis": {"image": [{"exists": True}]}},
+                },
+            ),
         )
-        event_rule.add_target(targets.LambdaFunction(image_distributor_lambda))
+        cfn_rule = event_rule.node.default_child
+        cfn_rule.add_property_override( # type: ignore
+            "EventPattern.resources",
+            [{"wildcard": f"arn:aws:imagebuilder:{self.region}:{self.account}:image/{image_recipe.name}/*"}]
+        )
+        event_rule.add_target(targets.LambdaFunction(image_distributor_lambda)) # type: ignore
+        cr.AwsCustomResource(
+            self,
+            "TriggerImageBuilderPipeline",
+            on_create=cr.AwsSdkCall(
+                service="Imagebuilder",
+                action="startImagePipelineExecution",
+                parameters={"imagePipelineArn": image_builder_pipeline.attr_arn},
+                physical_resource_id=cr.PhysicalResourceId.of(
+                    "TriggerImageBuilderPipeline"
+                ),
+            ),
+            policy=cr.AwsCustomResourcePolicy.from_sdk_calls(
+                resources=[image_builder_pipeline.attr_arn]
+            ),
+        )
 
         tags.of(self).add("Sprint", "DOETraining")
         tags.of(self).add("CreatedBy", "CDKDeployer")
